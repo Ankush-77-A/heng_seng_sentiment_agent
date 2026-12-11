@@ -1,0 +1,6 @@
+Ticker,Company,Market_Zone,Technical_Signal,Current_Price,Support,Support_Touches,Support_Distance_%,Resistance,Resistance_Touches,Support_Strength,Resistance_Strength,Resistance_Distance_%
+0700.HK,Tencent,No Strong Level Nearby,HOLD,390.4,384.13,4,1.61,,0,Strong,Not Found,
+9988.HK,Alibaba,No Strong Level Nearby,HOLD,90.15,88.65,2,1.66,91.11,1,Moderate,Weak,1.06
+3690.HK,Meituan,No Strong Level Nearby,HOLD,71.55,,0,,,0,Not Found,Not Found,
+1810.HK,Xiaomi,Between Strong Levels,HOLD,29.08,28.8,5,0.96,29.14,6,Strong,Strong,0.21
+0005.HK,HSBC,No Strong Level Nearby,HOLD,140.5,,0,,142.72,7,Not Found,Strong,1.58

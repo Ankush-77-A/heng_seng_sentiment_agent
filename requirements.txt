@@ -1,0 +1,13 @@
+pandas
+numpy
+yfinance
+python-dotenv
+requests
+scikit-learn
+streamlit
+plotly
+apify-client
+feedparser
+vaderSentiment
+matplotlib
+exa-py
