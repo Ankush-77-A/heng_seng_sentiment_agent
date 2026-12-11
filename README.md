@@ -1,12 +1,14 @@
-# Hong Kong Stock Sentiment & Price Prediction
+# Hong Kong Stock Sentiment & Price Analysis
 
-An AI-powered stock analysis dashboard combining financial news sentiment, machine learning, and technical indicators to analyze selected Hong Kong-listed companies.
+An experimental Python project that combines financial news sentiment, historical stock prices, machine learning, and technical indicators to analyze five Hong Kong-listed companies.
 
 ## Project Overview
 
-This project explores whether financial news sentiment and historical market data can help predict the next trading day's stock price direction and price movement.
+This project investigates whether financial news sentiment and historical market data can help analyze next-trading-day stock price movements.
 
-### Companies Covered
+**Important:** This is an experimental research project. The current implementation uses one working sentiment source and has not demonstrated reliable predictive performance.
+
+## Companies Covered
 
 | Ticker | Company |
 |---|---|
@@ -16,89 +18,90 @@ This project explores whether financial news sentiment and historical market dat
 | 1810.HK | Xiaomi |
 | 0005.HK | HSBC |
 
-## Key Features
+## Features
 
-- Financial news collection using GDELT.
-- News sentiment analysis using VADER.
 - Historical stock price collection using Yahoo Finance.
-- Data preprocessing and feature engineering.
-- Random Forest machine learning models.
-- Walk-forward model evaluation.
-- Support and resistance detection.
-- Technical trading signals.
+- Financial news collection using Google News RSS.
+- Headline sentiment analysis using VADER.
+- Sentiment and stock price data alignment.
+- Feature engineering for next-trading-day prediction.
+- Random Forest price and return models.
+- Walk-forward out-of-sample model evaluation.
+- Model comparison against a naive baseline.
+- Support and resistance level detection.
+- Experimental technical signals.
 - Interactive Streamlit dashboard.
-- Company performance comparison charts.
+- Company performance analysis and charts.
+
+## Sentiment Data Sources and Limitations
+
+The current working news pipeline uses Google News RSS and VADER sentiment analysis.
+
+An Apify-based LIHKG scraper was also explored, but the attempts returned zero usable posts. Therefore, LIHKG sentiment is not currently integrated into the model.
+
+Exa was considered for news collection, but its available API credits were exhausted. No paid credits or services were added.
+
+**Current limitation:** Only one working sentiment source is integrated. The original assessment requirement of at least two sentiment sources is not yet fulfilled.
 
 ## Technology Stack
 
 - Python
 - Pandas and NumPy
 - Scikit-learn
+- Yahoo Finance (`yfinance`)
+- Google News RSS
 - VADER Sentiment
-- Yahoo Finance
-- GDELT
 - Streamlit
 - Plotly
 - Matplotlib
-- Apify integration (scraper setup)
-
-## Project Structure
-
-```text
-heng_seng_sentiment_agent/
-│
-├── app.py
-├── fetch_prices.py
-├── fetch_news.py
-├── analyze_sentiment.py
-├── align_news_prices.py
-├── prepare_features.py
-├── train_model.py
-├── train_return_model.py
-├── evaluate_model.py
-├── analyze_company_performance.py
-├── support_resistance.py
-├── plot_support_resistance.py
-├── plot_company_performance.py
-│
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── reports/
-│
-├── requirements.txt
-└── .gitignore
-```
+- Apify integration attempt
 
 ## Machine Learning Approach
 
-The project uses Random Forest models to investigate next-day stock price prediction.
-
-The workflow includes:
+The project follows this workflow:
 
 1. Collect historical stock prices.
-2. Collect financial news.
-3. Calculate news sentiment scores.
-4. Align sentiment and price data by trading date.
-5. Prepare predictive features.
-6. Train machine learning models.
-7. Evaluate predictions against a naive baseline.
-8. Perform walk-forward validation.
+2. Collect financial news headlines.
+3. Calculate sentiment scores.
+4. Align sentiment data with stock prices.
+5. Prepare historical and technical features.
+6. Create next-trading-day prediction targets.
+7. Train Random Forest models.
+8. Evaluate predictions using walk-forward validation.
+9. Compare model performance against a naive baseline.
 
-## Model Evaluation
+The evaluation uses chronological splits and purges training observations whose target dates overlap the test period.
 
-Initial experimental results:
+## Walk-Forward Model Evaluation
 
-| Metric | Price Model |
+Latest overall leakage-controlled walk-forward results:
+
+| Metric | Result |
 |---|---:|
-| Test MAE | 3.2796 |
-| Test RMSE | 5.6692 |
-| Test R² | 0.9985 |
-| Directional Accuracy | 49.18% |
-| Naive Baseline MAE | 2.7626 |
+| Average Model MAE | 3.0365 |
+| Average Baseline MAE | 3.0140 |
+| Average RMSE | 5.2455 |
+| Directional Accuracy | 48.69% |
 
-The initial results show that the model does not consistently outperform the naive baseline. Further improvements in features, sentiment coverage, and validation are required.
+The model does not outperform the naive baseline on average.
+
+### Company-wise Results
+
+| Ticker | Model MAE | Baseline MAE | Direction Accuracy |
+|---|---:|---:|---:|
+| 1810.HK | 0.6477 | 0.6368 | 46.81% |
+| 3690.HK | 1.6921 | 1.6915 | 53.19% |
+| 0005.HK | 1.9796 | 1.9415 | 51.06% |
+| 9988.HK | 2.7347 | 2.6784 | 48.40% |
+| 0700.HK | 8.2144 | 8.1446 | 50.00% |
+
+The model loses to the baseline for all five companies in this evaluation. These results do not establish a reliable predictive advantage.
+
+## Technical Analysis
+
+The project includes experimental support and resistance detection based on historical price movements.
+
+Technical signals are heuristic indicators, not verified trading strategies. Historical turning-point calculations and the available data may introduce limitations when interpreting past signals.
 
 ## Installation
 
@@ -109,13 +112,13 @@ git clone https://github.com/Ankush-77-A/heng_seng_sentiment_agent.git
 cd heng_seng_sentiment_agent
 ```
 
-Create a virtual environment:
+Create and activate a virtual environment:
 
 ```bash
 python -m venv venv
 ```
 
-Activate it on Windows:
+Windows PowerShell:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
@@ -127,32 +130,46 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Configure API credentials in a local `.env` file if required by the data collection scripts.
-
-Never upload API keys or secrets to GitHub.
+Configure any required API credentials in a local `.env` file. Never commit API keys, tokens, or other secrets to GitHub.
 
 ## Run the Dashboard
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
+
+Open the local URL displayed in the terminal, normally:
+
+```text
+http://localhost:8501
+```
+
+## Important Limitations
+
+- Only one working sentiment source is currently integrated.
+- LIHKG scraping attempts returned no usable posts.
+- Exa API credits were unavailable.
+- Sentiment analysis is based on headlines rather than full article content.
+- News coverage is sparse compared with the historical price dataset.
+- Calendar-date alignment does not fully account for the exact time a headline was published relative to market closing.
+- Walk-forward results show no consistent improvement over the naive baseline.
+- Technical signals are experimental and should not be treated as investment recommendations.
 
 ## Future Improvements
 
-- Integrate and validate additional Hong Kong social sentiment sources.
-- Improve sentiment classification.
-- Add more financial indicators.
-- Improve out-of-sample prediction performance.
-- Expand historical data coverage.
+- Integrate a second reliable sentiment source.
+- Improve news coverage and sentiment quality.
+- Improve time-aware news and market data alignment.
+- Explore additional predictive features.
+- Continue testing with strict out-of-sample validation.
 - Improve model explainability.
-- Add automated data updates.
 
 ## Disclaimer
 
-This project is developed for educational and research purposes. Its predictions and technical indicators are experimental and should not be treated as financial advice or investment recommendations.
+This project is for educational and research purposes only. Predictions, sentiment scores, and technical indicators are experimental and should not be considered financial advice or investment recommendations.
 
 ## Author
 
 **Ankush-77-A**
 
-GitHub: https://github.com/Ankush-77-A
+GitHub: https://github.com/Ankush-77-A/heng_seng_sentiment_agent

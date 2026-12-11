@@ -106,12 +106,12 @@ if os.path.exists(price_file):
             hovermode="x unified"
         )
 
-        st.plotly_chart(chart, use_container_width=True)
+        st.plotly_chart(chart, width="stretch")
 
     # RECENT DATA
 
     st.subheader("Recent Stock Data")
-    st.dataframe(prices.tail(10), use_container_width=True)
+    st.dataframe(prices.tail(10), width="stretch")
 
 else:
     st.error(f"Price data not found: {price_file}")
@@ -214,7 +214,7 @@ if os.path.exists(prediction_file):
 
     st.dataframe(
         comparison.round(3),
-        use_container_width=True
+        width="stretch"
     )
 
     # MAE COMPARISON CHART
@@ -238,7 +238,7 @@ if os.path.exists(prediction_file):
 
     st.plotly_chart(
         fig,
-        use_container_width=True
+        width="stretch"
     )
 
 else:
@@ -264,7 +264,7 @@ if os.path.exists(sentiment_file):
 
     st.dataframe(
         sentiment_comparison.round(3),
-        use_container_width=True
+        width="stretch"
     )
 
     fig = go.Figure()
@@ -285,7 +285,7 @@ if os.path.exists(sentiment_file):
 
     st.plotly_chart(
         fig,
-        use_container_width=True
+        width="stretch"
     )
 
 # --------------------------------------------------
@@ -414,7 +414,7 @@ if os.path.exists(prediction_file):
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            width="stretch"
         )
 
         # PREDICTION HISTORY
@@ -426,7 +426,7 @@ if os.path.exists(prediction_file):
                 "Date",
                 ascending=False
             ),
-            use_container_width=True
+            width="stretch"
         )
 
     else:
@@ -588,7 +588,7 @@ if os.path.exists(sentiment_file):
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            width="stretch"
         )
 
         # RECENT NEWS
@@ -621,7 +621,7 @@ if os.path.exists(sentiment_file):
 
         st.dataframe(
             company_sentiment[display_columns].head(10),
-            use_container_width=True
+            width="stretch"
         )
 
     else:
@@ -636,3 +636,4 @@ st.caption(
     "Heng Seng Sentiment Price Prediction Agent | "
     "AI Internship Assessment Project"
 )
+

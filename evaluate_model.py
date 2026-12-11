@@ -32,6 +32,7 @@ for window in [5, 10, 20]:
 
 # Target: next-day return
 df["next_return"] = df["next_close"] / df["Close"] - 1
+df["target_date"] = df.groupby("Ticker")["Date"].shift(-1)
 
 # Shift sentiment to avoid same-day information leakage
 sentiment_columns = [
@@ -92,7 +93,13 @@ for fold, test_dates in enumerate(test_blocks, start=1):
 
     test_start = test_dates[0]
 
-    train_mask = df["Date"] < test_start
+    train_mask = (
+        (df["Date"] < test_start) &
+        (df["target_date"] < test_start)
+    )
+
+    
+
     test_mask = df["Date"].isin(test_dates)
 
     X_train = X.loc[train_mask]

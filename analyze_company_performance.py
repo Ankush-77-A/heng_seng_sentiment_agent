@@ -1,8 +1,9 @@
+
 import os
 import pandas as pd
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.metrics import mean_absolute_error
 
 # Load dataset
 df = pd.read_csv("data/processed/model_dataset.csv")
@@ -13,7 +14,9 @@ df = df.sort_values(["Ticker", "Date"]).copy()
 df["daily_return"] = df.groupby("Ticker")["Close"].pct_change()
 
 for lag in [1, 2, 3, 5]:
-    df[f"return_lag_{lag}"] = df.groupby("Ticker")["daily_return"].shift(lag)
+    df[f"return_lag_{lag}"] = (
+        df.groupby("Ticker")["daily_return"].shift(lag)
+    )
 
 # Moving average ratios
 for window in [5, 10, 20]:
@@ -24,15 +27,20 @@ for window in [5, 10, 20]:
 
 # Volatility
 for window in [5, 10, 20]:
-    df[f"volatility_{window}"] = df.groupby("Ticker")["daily_return"].transform(
-        lambda x: x.rolling(window).std()
+    df[f"volatility_{window}"] = (
+        df.groupby("Ticker")["daily_return"].transform(
+            lambda x: x.rolling(window).std()
+        )
     )
 
-# Sentiment lag (avoid same-day leakage)
-df["sentiment_lag_1"] = df.groupby("Ticker")["avg_sentiment"].shift(1)
+# Sentiment lag
+df["sentiment_lag_1"] = (
+    df.groupby("Ticker")["avg_sentiment"].shift(1)
+)
 
-# Target: next-day return
+# Target and target date
 df["next_return"] = df["next_close"] / df["Close"] - 1
+df["target_date"] = df.groupby("Ticker")["Date"].shift(-1)
 
 # Ticker encoding
 df = pd.get_dummies(df, columns=["Ticker"], prefix="stock")
@@ -48,7 +56,11 @@ feature_cols = [
 ticker_cols = [c for c in df.columns if c.startswith("stock_")]
 feature_cols += ticker_cols
 
-df = df.dropna(subset=feature_cols + ["next_return"]).copy()
+# Clean data
+df = df.replace([np.inf, -np.inf], np.nan)
+df = df.dropna(
+    subset=feature_cols + ["next_return", "target_date"]
+).copy()
 
 # Walk-forward split
 dates = sorted(df["Date"].unique())
@@ -59,10 +71,22 @@ fold_dates = np.array_split(remaining_dates, 5)
 results = []
 
 for fold_num, test_dates in enumerate(fold_dates, 1):
-    train_dates = dates[:initial_train_size + sum(len(x) for x in fold_dates[:fold_num-1])]
 
-    train = df[df["Date"].isin(train_dates)]
-    test = df[df["Date"].isin(test_dates)]
+    if len(test_dates) == 0:
+        continue
+
+    test_start = test_dates[0]
+
+    # Purge training rows whose target reaches test period
+    train = df[
+        (df["Date"] < test_start) &
+        (df["target_date"] < test_start)
+    ].copy()
+
+    test = df[df["Date"].isin(test_dates)].copy()
+
+    if train.empty or test.empty:
+        continue
 
     model = RandomForestRegressor(
         n_estimators=300,
@@ -75,18 +99,24 @@ for fold_num, test_dates in enumerate(fold_dates, 1):
     model.fit(train[feature_cols], train["next_return"])
     predictions = model.predict(test[feature_cols])
 
-    test = test.copy()
     test["predicted_return"] = predictions
     test["predicted_close"] = test["Close"] * (1 + predictions)
     test["baseline_close"] = test["Close"]
 
     test["actual_return"] = test["next_return"]
-    test["model_direction"] = np.where(test["predicted_return"] > 0, 1, 0)
-    test["actual_direction"] = np.where(test["actual_return"] > 0, 1, 0)
+    test["model_direction"] = np.where(
+        test["predicted_return"] > 0, 1, 0
+    )
+    test["actual_direction"] = np.where(
+        test["actual_return"] > 0, 1, 0
+    )
 
     results.append(test)
 
-# Combine all out-of-sample predictions
+# Combine out-of-sample predictions
+if not results:
+    raise ValueError("No validation predictions generated.")
+
 out = pd.concat(results, ignore_index=True)
 
 # Company-wise metrics
@@ -100,19 +130,23 @@ for ticker_col in ticker_cols:
         continue
 
     model_mae = mean_absolute_error(
-        company_data["next_close"], company_data["predicted_close"]
+        company_data["next_close"],
+        company_data["predicted_close"]
     )
 
     baseline_mae = mean_absolute_error(
-        company_data["next_close"], company_data["baseline_close"]
+        company_data["next_close"],
+        company_data["baseline_close"]
     )
 
     return_mae = mean_absolute_error(
-        company_data["actual_return"], company_data["predicted_return"]
+        company_data["actual_return"],
+        company_data["predicted_return"]
     )
 
     direction_accuracy = (
-        company_data["model_direction"] == company_data["actual_direction"]
+        company_data["model_direction"] ==
+        company_data["actual_direction"]
     ).mean() * 100
 
     summary.append({
@@ -125,24 +159,27 @@ for ticker_col in ticker_cols:
     })
 
 summary_df = pd.DataFrame(summary)
-summary_df = summary_df.sort_values("Model_MAE")
+
+if not summary_df.empty:
+    summary_df = summary_df.sort_values("Model_MAE")
 
 print("\n" + "=" * 75)
 print("PER-COMPANY WALK-FORWARD PERFORMANCE")
 print("=" * 75)
 print(summary_df.to_string(index=False))
 
-print("\nBEST COMPANY (Lowest Model MAE):")
-if not summary_df.empty:
-    print(summary_df.iloc[0]["Ticker"])
-
-print("\nMODEL vs BASELINE:")
+print("\nMODEL VS BASELINE:")
 for _, row in summary_df.iterrows():
-    status = "BEATS BASELINE" if row["Model_MAE"] < row["Baseline_MAE"] else "LOSES TO BASELINE"
+    status = (
+        "BEATS BASELINE"
+        if row["Model_MAE"] < row["Baseline_MAE"]
+        else "LOSES TO BASELINE"
+    )
     print(f"{row['Ticker']}: {status}")
 
 # Save results
 os.makedirs("data/processed", exist_ok=True)
+
 summary_df.to_csv(
     "data/processed/company_performance.csv",
     index=False
